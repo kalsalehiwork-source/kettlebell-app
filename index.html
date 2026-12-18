@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#141414">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kettlebell">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -195,8 +193,10 @@ function loadYTApi(){if(ytApi)return ytApi;ytApi=new Promise(r=>{window.onYouTub
 let curP=null;
 function ytFail(v,id){v.querySelectorAll('iframe,.ytph,.ytfail').forEach(e=>e.remove());const b=v.querySelector('.ytb');b.style.display='';
  const m=document.createElement('a');m.className='ytfail';m.href='https://youtube.com/shorts/'+id;m.target='_blank';m.rel='noopener';m.innerHTML='الفيديو ما اشتغل هنا<br><b>اضغط لفتحه في YouTube</b>';v.appendChild(m)}
+const IOS_PWA=(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&/iP(hone|ad|od)/.test(navigator.userAgent);
 async function playYT(b,id){
  const v=b.parentElement;
+ if(IOS_PWA){location.href='https://youtube.com/shorts/'+id;return}
  if(curP){try{curP.destroy()}catch(e){}curP=null}
  document.querySelectorAll('.vid').forEach(x=>{x.querySelectorAll('iframe,.ytph,.ytfail').forEach(e=>e.remove());const t=x.querySelector('.ytb');if(t)t.style.display=''});
  b.style.display='none';
