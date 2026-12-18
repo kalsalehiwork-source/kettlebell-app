@@ -96,6 +96,10 @@ summary{font-weight:700;cursor:pointer}
 .wu li span.r{font-family:"Barlow Condensed";color:var(--or);font-weight:700;white-space:nowrap}
 .wu li small{display:block;color:var(--mut)}
 .wu li.chk{opacity:.4;text-decoration:line-through}
+.wu li.wv{flex-direction:row;align-items:flex-start}
+.wt{flex:1;display:flex;justify-content:space-between;gap:8px}
+.wvid{width:34%;max-width:150px}
+.vsrc{font-size:11px;color:var(--mut);margin-top:6px}
 /* moves */
 .move .hd{display:flex;justify-content:space-between;align-items:baseline}
 .move .hd .n{font-family:"Barlow Condensed";font-size:30px;font-weight:800}
@@ -177,8 +181,8 @@ const W=[
   a:[['sn','5/5'],['thr','5/5'],['hp','5/5'],['press','5/5'],['ohs','5/5'],['squat','5/5'],['push','50%']],d2:D2('pull'),nw:['sn','pull'],
   focus:['بالـSnatch دخّل إيدك بالمقبض، ما تخلي الـkettlebell تضرب ساعدك.','إذا ساعدك بيوجع، ارجع لـHigh Pull وكمّل.','آخر أسبوع: قارن رقمك برقم الأسبوع الأول.']}
 ];
-const WARM=[['لف الكتاف والرقبة','دواير بطيئة لقدّام ولورا.','10 + 10'],['لف الوركين','الإيدين على الخصر، دواير واسعة.','10 + 10'],['Hip Hinge بدون وزن','الإيدين على الورك، ارجع الورك لورا وظهرك مستقيم. هاي أساس الـSwing.','10'],['Squat بدون وزن','انزل ببطء، صدرك مرفوع، وارجع.','10'],['Bouncing','نطّ خفيف بمكانك على أطراف رجليك، وإيديك مرخيّة.','30 ث'],["World's Greatest Stretch",'خطوة لقدّام، إيدك على الأرض، ولفّ صدرك وارفع إيدك الثانية لفوق.','3/3']];
-const COOL=[['مشي خفيف ونَفَس عميق','لحد ما نَفَسك يرجع طبيعي.','1-2 د'],['إطالة خلف الفخذ','رجل لقدّام، ميّل من الورك بظهر مستقيم.','30 ث لكل جهة'],['إطالة الصدر والكتف','إيدك على الحيط، ولف جسمك بعيد عنه.','30 ث لكل جهة']];
+const WARM=[['لف الكتاف والرقبة','دواير بطيئة لقدّام ولورا.','10 + 10','mnJHIRQMzhY'],['لف الوركين','الإيدين على الخصر، دواير واسعة.','10 + 10','PZFKu9583Ms'],['Hip Hinge بدون وزن','الإيدين على الورك، ارجع الورك لورا وظهرك مستقيم. هاي أساس الـSwing.','10','SBAYfmCZiKI'],['Squat بدون وزن','انزل ببطء، صدرك مرفوع، وارجع.','10','n_xLyzPEX7A'],['Bouncing','نطّ خفيف بمكانك على أطراف رجليك، وإيديك مرخيّة.','30 ث','gfSSPF-Xk0Y'],["World's Greatest Stretch",'خطوة لقدّام، إيدك على الأرض، ولفّ صدرك وارفع إيدك الثانية لفوق.','3/3','DSoTOsAgbjg']];
+const COOL=[['مشي خفيف ونَفَس عميق','لحد ما نَفَسك يرجع طبيعي.','1-2 د'],['إطالة خلف الفخذ','رجل لقدّام، ميّل من الورك بظهر مستقيم.','30 ث لكل جهة','9RczBuAMBxQ'],['إطالة الصدر والكتف','إيدك على الحيط، ولف جسمك بعيد عنه.','30 ث لكل جهة','C7o_X679jpE']];
 
 const LS={g(k,d){try{const v=localStorage.getItem('kb_'+k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem('kb_'+k,JSON.stringify(v))}catch(e){}}};
 let st={tab:'plan',week:LS.g('week',0),view:null};
@@ -187,7 +191,7 @@ let S=LS.g('active',null); // active session
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const yt=id=>`<button class="ytb" onclick="playYT(this,'${id}')" aria-label="تشغيل الفيديو"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button><a class="yto" href="https://youtube.com/shorts/${id}" target="_blank" rel="noopener">فتح في YouTube ↗</a>`;
+const yt=id=>`<button class="ytb" onclick="event.stopPropagation();playYT(this,'${id}')" aria-label="تشغيل الفيديو"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button><a class="yto" href="https://youtube.com/shorts/${id}" target="_blank" rel="noopener" onclick="event.stopPropagation()">فتح في YouTube ↗</a>`;
 let ytApi=null;
 function loadYTApi(){if(ytApi)return ytApi;ytApi=new Promise(r=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>r();document.head.appendChild(s)});return ytApi}
 let curP=null;
@@ -239,12 +243,13 @@ function openDay(w,d){
 }
 function newSession(w,d){lastMinBeep=false;return{w,d,amrap:d!==2,dur:W[w].min*60000,acc:0,start:null,splits:[]}}
 function elapsed(){if(!S)return 0;return S.acc+(S.start?Date.now()-S.start:0)}
+const wuList=L=>`<ul class="wu">${L.map(x=>`<li class="wv" onclick="this.classList.toggle('chk')"><div class="wt"><div>${x[0]}<small>${x[1]}</small></div><span class="r">${x[2]}</span></div>${x[3]?`<div class="vid wvid">${yt(x[3])}</div>`:''}</li>`).join('')}</ul>`;
 function renderWorkout(){
  const {w,d}=st.view,wk=W[w],L=dayList(w,d),am=d!==2;
  const s=S&&S.w===w&&S.d===d?S:null;
  let h=`<button class="back" onclick="closeDay()">→ رجوع للأسبوع ${w+1}</button>
  <div class="timer" id="tp"></div>
- <details><summary>🔥 التسخين · 5 دقايق</summary><ul class="wu">${WARM.map((x,i)=>`<li onclick="this.classList.toggle('chk')"><div>${x[0]}<small>${x[1]}</small></div><span class="r">${x[2]}</span></li>`).join('')}</ul></details>
+ <details><summary>🔥 التسخين · 5 دقايق</summary>${wuList(WARM)}</details>
  <h2 style="margin-bottom:0">اليوم ${d} · الأسبوع ${w+1}</h2>
  <div class="mut" style="font-size:13px">${am?`كرّر الراوند لحد ما الـ${wk.min} دقيقة تخلص، واضغط الزر البرتقالي بآخر كل راوند.`:'7 راوندات بدون وقت. خلّصهم على راحتك، واضغط الزر بآخر كل راوند.'}</div>`;
  L.forEach(([m,r],i)=>{const x=M[m];h+=`<div class="ex">
@@ -254,7 +259,7 @@ function renderWorkout(){
    ${r==='50%'&&!LS.g('pushmax',0)?`<div class="mut" style="font-size:12px">نص أقصى عدد بتقدر عليه. <a class="or" onclick="setPushMax()">حدّد رقمك</a></div>`:''}
    <div class="key">${x.key}</div></div>
   <div class="vid">${yt(x.v)}</div></div>`});
- h+=`<details><summary>🧊 التبريد · 3-5 دقايق</summary><ul class="wu">${COOL.map(x=>`<li onclick="this.classList.toggle('chk')"><div>${x[0]}<small>${x[1]}</small></div><span class="r">${x[2]}</span></li>`).join('')}</ul></details>`;
+ h+=`<details><summary>🧊 التبريد · 3-5 دقايق</summary>${wuList(COOL)}</details>`;
  return h;
 }
 function timerHTML(){
