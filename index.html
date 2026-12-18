@@ -82,6 +82,9 @@ nav.tabs button.on{color:var(--or)}
 .ex .idx{color:var(--mut);font-family:"Barlow Condensed";font-size:16px}
 .vid{width:42%;max-width:220px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000;flex-shrink:0;position:relative}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.ytph{position:absolute;inset:0}
+.ytfail{position:absolute;inset:0;background:rgba(0,0,0,.8);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;text-decoration:none;z-index:3;padding:10px}
+.ytfail b{color:var(--or2)}
 .ytb{position:absolute;inset:0;width:100%;height:100%;padding:0;display:block}
 .ytb img{width:100%;height:100%;object-fit:cover;display:block}
 .ytb .pl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(226,90,44,.92);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding-left:4px}
@@ -187,11 +190,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const yt=id=>`<button class="ytb" onclick="playYT(this,'${id}')" aria-label="تشغيل الفيديو"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button><a class="yto" href="https://youtube.com/shorts/${id}" target="_blank" rel="noopener">فتح في YouTube ↗</a>`;
-function playYT(b,id){const v=b.parentElement;v.querySelectorAll('iframe').forEach(f=>f.remove());
- document.querySelectorAll('.vid iframe').forEach(f=>{const p=f.parentElement;f.remove();p.querySelector('.ytb').style.display=''});
- const f=document.createElement('iframe');f.src=`https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${id}&origin=${encodeURIComponent(location.origin)}`;
- f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.setAttribute('playsinline','');
- b.style.display='none';v.appendChild(f)}
+let ytApi=null;
+function loadYTApi(){if(ytApi)return ytApi;ytApi=new Promise(r=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>r();document.head.appendChild(s)});return ytApi}
+let curP=null;
+function ytFail(v,id){v.querySelectorAll('iframe,.ytph,.ytfail').forEach(e=>e.remove());const b=v.querySelector('.ytb');b.style.display='';
+ const m=document.createElement('a');m.className='ytfail';m.href='https://youtube.com/shorts/'+id;m.target='_blank';m.rel='noopener';m.innerHTML='الفيديو ما اشتغل هنا<br><b>اضغط لفتحه في YouTube</b>';v.appendChild(m)}
+async function playYT(b,id){
+ const v=b.parentElement;
+ if(curP){try{curP.destroy()}catch(e){}curP=null}
+ document.querySelectorAll('.vid').forEach(x=>{x.querySelectorAll('iframe,.ytph,.ytfail').forEach(e=>e.remove());const t=x.querySelector('.ytb');if(t)t.style.display=''});
+ b.style.display='none';
+ const ph=document.createElement('div');ph.className='ytph';v.appendChild(ph);
+ await loadYTApi();
+ if(!window.YT||!YT.Player){ytFail(v,id);return}
+ let ok=false;
+ curP=new YT.Player(ph,{videoId:id,host:'https://www.youtube.com',
+  playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,modestbranding:1,loop:1,playlist:id,origin:location.origin},
+  events:{onReady:e=>{ok=true;try{e.target.mute();e.target.playVideo()}catch(x){}},onError:()=>ytFail(v,id)}});
+ const f=v.querySelector('iframe');if(f){f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');f.setAttribute('playsinline','')}
+ setTimeout(()=>{if(!ok)ytFail(v,id)},7000)}
 function dayList(w,d){return d===2?W[w].d2:W[w].a}
 function repsTxt(r){if(r!=='50%')return r;const mx=LS.g('pushmax',0);return mx?`${Math.max(1,Math.round(mx/2))}`:'50%'}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
