@@ -77,6 +77,11 @@ nav.tabs button.on{color:var(--or)}
 .ex .reps{font-family:"Barlow Condensed";font-size:34px;font-weight:800;color:var(--or);line-height:1}
 .ex .ar{color:var(--mut);font-size:13px}
 .ex .key{font-size:13px;border-inline-start:3px solid var(--or);padding-inline-start:8px;margin-top:8px}
+.chkbox{float:left;width:44px;height:44px;border-radius:12px;border:2.5px solid #555;color:transparent;display:flex;align-items:center;justify-content:center;transition:.15s}
+.chkbox svg{width:28px;height:28px}
+.chkbox.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.ex.exdone{opacity:.55}
+.ex.exdone .mk3d,.ex.exdone .vid{filter:grayscale(1)}
 .ex .idx{color:var(--mut);font-family:"Barlow Condensed";font-size:16px}
 .vid{width:42%;max-width:220px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000;flex-shrink:0;position:relative}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
@@ -249,7 +254,7 @@ function renderPlan(){
 function setWeek(i){st.week=i;LS.s('week',i);render()}
 
 /* ---------- WORKOUT ---------- */
-function openDay(w,d){
+function openDay(w,d){exChk=(S&&S.w===w&&S.d===d&&S.checks)?S.checks:[];
  if(S&&(S.w!==w||S.d!==d)){if(!confirm('عندك جلسة شغّالة. تلغيها وتبدأ هاد اليوم؟'))return;S=null;LS.s('active',null)}
  st.view={w,d};st.tab='plan';render();window.scrollTo(0,0)
 }
@@ -265,7 +270,7 @@ function renderWorkout(){
  <h2 style="margin-bottom:0">اليوم ${d} · الأسبوع ${w+1}</h2>
  <div class="mut" style="font-size:13px">${am?`كرّر الراوند لحد ما الـ${wk.min} دقيقة تخلص، واضغط الزر البرتقالي بآخر كل راوند.`:'7 راوندات بدون وقت. خلّصهم على راحتك، واضغط الزر بآخر كل راوند.'}</div>`;
  L.forEach(([m,r],i)=>{const x=M[m];h+=`<div class="ex ${MK[m]?'has3d':''}">${MK[m]?mk3d(MK[m],x.v):''}
-  <div class="info"><span class="idx">${i+1}</span>${wk.nw.includes(m)?' <span class="pill new">جديد</span>':''}
+  <div class="info"><button class="chkbox" data-i="${i}" onclick="toggleEx(${i})" aria-label="خلصت التمرين"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="idx">${i+1}</span>${wk.nw.includes(m)?' <span class="pill new">جديد</span>':''}
    <div class="nm">${x.n}</div><div class="ar">${x.ar}</div>
    <div class="reps" style="margin-top:6px">${repsTxt(r)}${r==='50%'&&LS.g('pushmax',0)?'<span class="mut" style="font-size:13px;font-family:IBM Plex Sans Arabic"> (50%)</span>':''}</div>
    ${r==='50%'&&!LS.g('pushmax',0)?`<div class="mut" style="font-size:12px">نص أقصى عدد بتقدر عليه. <a class="or" onclick="setPushMax()">حدّد رقمك</a></div>`:''}
@@ -296,7 +301,7 @@ function timerHTML(){
  <div class="stats"><span>آخر راوند <b>${n?fmt(last):'--:--'}</b></span><span>المعدّل <b>${n?fmt(avg):'--:--'}</b></span>${s?`<span onclick="resetSession()" style="color:var(--or)">↺ تصفير</span>`:`<span>${prevBest(w,d)}</span>`}</div>`;
 }
 function prevBest(w,d){const k=w>0?(w)+'-'+d:null;const p=k&&log[k];return p?(d===2?'الأسبوع الماضي <b>'+fmt(p.t)+'</b>':'الأسبوع الماضي <b>'+p.r+'</b> راوند'):''}
-function paintTimer(){const tp=$('#tp');if(!tp||!st.view)return;tp.innerHTML=timerHTML();const rb=$('#rbtn');if(rb)rb.onclick=addRound}
+function paintTimer(){const tp=$('#tp');if(!tp||!st.view)return;setTimeout(paintChecks,0);tp.innerHTML=timerHTML();const rb=$('#rbtn');if(rb)rb.onclick=addRound}
 function closeDay(){st.view=null;render()}
 let wl=null;
 async function wake(on){try{if(on&&'wakeLock'in navigator){wl=await navigator.wakeLock.request('screen')}else if(wl){wl.release();wl=null}}catch(e){}}
@@ -307,14 +312,26 @@ function toggleRun(){
  save();paintTimer()
 }
 function countdown(cb){const e=document.createElement('div');e.className='countdown';document.body.appendChild(e);let n=3;const t=()=>{if(n===0){e.remove();cb();return}e.textContent=n;beep(520,.12);n--;setTimeout(t,1000)};t()}
+let exChk=[];
+function paintChecks(){document.querySelectorAll('.chkbox').forEach(b=>{const on=!!exChk[+b.dataset.i];b.classList.toggle('on',on);b.closest('.ex').classList.toggle('exdone',on)})}
+function toggleEx(i){
+ exChk[i]=!exChk[i];if(S){S.checks=exChk;save()}
+ if(navigator.vibrate)navigator.vibrate(30);paintChecks();
+ const n=dayList(st.view.w,st.view.d).length;
+ if(exChk.filter(Boolean).length===n){
+  if(S&&S.start){setTimeout(()=>{addRound();toast('راوند كامل ✓')},350)}
+  else{toast('خلّصت كل التمارين ✓');setTimeout(()=>{exChk=[];paintChecks()},900)}
+ }else if(exChk[i]){const nx=document.querySelectorAll('.ex')[i+1];if(nx)setTimeout(()=>nx.scrollIntoView({behavior:'smooth',block:'center'}),250)}
+}
 function addRound(){
  if(!S||!S.start)return;
+ exChk=[];S.checks=[];setTimeout(()=>{paintChecks();const f=document.querySelector('.ex');if(f)f.scrollIntoView({behavior:'smooth',block:'center'})},50);
  S.splits.push(elapsed());beep(1000,.08);if(navigator.vibrate)navigator.vibrate(60);
  save();paintTimer();
  if(!S.amrap&&S.splits.length>=7){S.acc=elapsed();S.start=null;save();wake(false);beep(880,.4);setTimeout(finish,300)}
 }
 function undoRound(){if(!S||!S.splits.length)return;S.splits.pop();save();paintTimer()}
-function resetSession(){if(!confirm('تصفّر الجلسة؟'))return;S=null;save();wake(false);paintTimer()}
+function resetSession(){if(!confirm('تصفّر الجلسة؟'))return;S=null;exChk=[];paintChecks();save();wake(false);paintTimer()}
 function save(){LS.s('active',S)}
 function finish(){
  if(!S)return;if(S.start){S.acc=elapsed();S.start=null;save();wake(false)}
@@ -421,7 +438,7 @@ function render(){setTimeout(wireMK,0);
  a.innerHTML=({plan:renderPlan,moves:renderMoves,log:renderLog,tips:renderTips})[st.tab]();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;if(b.dataset.t!=='plan')st.view=null;else if(S)st.view={w:S.w,d:S.d};render();window.scrollTo(0,0)});
-if(S){st.view={w:S.w,d:S.d};lastMinBeep=S.amrap&&S.dur-elapsed()<60000}
+if(S){st.view={w:S.w,d:S.d};exChk=S.checks||[];lastMinBeep=S.amrap&&S.dur-elapsed()<60000}
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
