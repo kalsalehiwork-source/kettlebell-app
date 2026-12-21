@@ -87,6 +87,11 @@ nav.tabs button.on{color:var(--or)}
 .ytb img{width:100%;height:100%;object-fit:cover;display:block}
 .ytb .pl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(226,90,44,.92);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding-left:4px}
 .yto{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 9px;border-radius:99px;text-decoration:none;white-space:nowrap;z-index:2}
+.ex.has3d{flex-direction:column;align-items:stretch}
+.mk3d{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#e9e9e9}
+.mk3d video{width:100%;height:100%;object-fit:cover;transform:scale(1.35);display:block}
+.mk3d .coach{position:absolute;bottom:8px;right:8px;background:rgba(20,20,20,.85);color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+.mk3d .mkc{position:absolute;top:6px;left:8px;font-size:10px;color:#777;font-family:"Barlow Condensed"}
 .vid.big{width:100%;max-width:340px;margin:0 auto}
 .back{display:flex;align-items:center;gap:6px;color:var(--mut);padding:4px 0}
 details{background:var(--card);border-radius:16px;padding:10px 14px;margin:10px 0}
@@ -96,7 +101,8 @@ summary{font-weight:700;cursor:pointer}
 .wu li span.r{font-family:"Barlow Condensed";color:var(--or);font-weight:700;white-space:nowrap}
 .wu li small{display:block;color:var(--mut)}
 .wu li.chk{opacity:.4;text-decoration:line-through}
-.wu li.wv{flex-direction:row;align-items:flex-start}
+.wu li.wv{flex-direction:row;align-items:flex-start;flex-wrap:wrap}
+.wvid3{width:100%}
 .wt{flex:1;display:flex;justify-content:space-between;gap:8px}
 .wvid{width:34%;max-width:150px}
 .vsrc{font-size:11px;color:var(--mut);margin-top:6px}
@@ -165,6 +171,12 @@ const M={
  leg:{n:'Leg Raises',ar:'رفع الرجلين',v:'iq-1D4pepgM',when:'اليوم 2 · كل الأسابيع',steps:['ارقد على ظهرك، إيديك جنبك أو تحت وركك.','ارفع رجليك لفوق بتحكم.','نزّلهم ببطء، وصعبة؟ اثني ركبك شوي.'],key:'ارفع رجليك بتحكم ونزّلهم ببطء. ظهرك ثابت على الأرض.',mis:'أسفل الظهر بيطلع عن الأرض، أو بترمي رجليك لتحت.'},
  pull:{n:'Pullover',ar:'السحب فوق الراس',v:'3YXLIOAwo14',when:'اليوم 2 · أسبوع 4 (بدل Halo)',steps:['استلقي على ظهرك، والـkettlebell فوق صدرك بالإيدين.','نزّلها لورا راسك بتحكم.','رجّعها فوق صدرك.'],key:'حركة بطيئة ومتحكم فيها. ضلوعك لتحت وظهرك على الأرض.',mis:'تنزّلها بسرعة لورا، فتنفتح الضلوع وبيتقوّس ظهرك.'}
 };
+const MK={swing:'kettlebell-swing',press:'single-arm-kettlebell-military-press-to-side',squat:'kettlebell-goblet-squat',push:'push-up',thr:'kettlebell-thruster',halo:'kettlebell-halo',row:'kettlebell-single-arm-row',leg:'lying-straight-leg-raise'};
+const WMK={'لف الوركين':'hip-circles','Hip Hinge بدون وزن':'hip-hinge-drill','Squat بدون وزن':'bodyweight-squat','Bouncing':'pogo-hops',"World's Greatest Stretch":'worlds-greatest-stretch','إطالة الصدر والكتف':'standing-wall-shoulder-opening-stretch'};
+const mk3d=(slug,coach)=>`<div class="mk3d"><video class="mkv" muted loop playsinline webkit-playsinline preload="none" poster="https://previews.movekit.com/exercises/${slug}/poster-thumb.webp" data-src="https://previews.movekit.com/exercises/${slug}/video.mp4"></video>${coach?`<button class="coach" onclick="event.stopPropagation();showCoach('${coach}')">▶ شاهد المدرب</button>`:''}<span class="mkc">3D · MoveKit</span></div>`;
+function showCoach(id){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet"><div class="vid big">${yt(id)}</div><button class="btn sec" style="margin-top:12px">إغلاق</button></div>`;m.onclick=e=>{if(e.target===m||e.target.tagName==='BUTTON'&&e.target.classList.contains('sec')){if(curP){try{curP.destroy()}catch(x){}curP=null}m.remove()}};document.body.appendChild(m)}
+let mkObs=null;
+function wireMK(){if(mkObs)mkObs.disconnect();mkObs=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()}),{threshold:.35});document.querySelectorAll('video.mkv').forEach(v=>mkObs.observe(v))}
 const ORDER=['swing','press','squat','push','ohs','thr','hp','sn','halo','row','leg','pull'];
 const D2=(first)=>[[first,'5/5'],['row','5/5'],['leg','10']];
 const W=[
@@ -243,7 +255,7 @@ function openDay(w,d){
 }
 function newSession(w,d){lastMinBeep=false;return{w,d,amrap:d!==2,dur:W[w].min*60000,acc:0,start:null,splits:[]}}
 function elapsed(){if(!S)return 0;return S.acc+(S.start?Date.now()-S.start:0)}
-const wuList=L=>`<ul class="wu">${L.map(x=>`<li class="wv" onclick="this.classList.toggle('chk')"><div class="wt"><div>${x[0]}<small>${x[1]}</small></div><span class="r">${x[2]}</span></div>${x[3]?`<div class="vid wvid">${yt(x[3])}</div>`:''}</li>`).join('')}</ul>`;
+const wuList=L=>`<ul class="wu">${L.map(x=>`<li class="wv" onclick="this.classList.toggle('chk')"><div class="wt"><div>${x[0]}<small>${x[1]}</small></div><span class="r">${x[2]}</span></div>${WMK[x[0]]?`<div class="wvid3">${mk3d(WMK[x[0]])}</div>`:(x[3]?`<div class="vid wvid">${yt(x[3])}</div>`:'')}</li>`).join('')}</ul>`;
 function renderWorkout(){
  const {w,d}=st.view,wk=W[w],L=dayList(w,d),am=d!==2;
  const s=S&&S.w===w&&S.d===d?S:null;
@@ -252,13 +264,13 @@ function renderWorkout(){
  <details><summary>🔥 التسخين · 5 دقايق</summary>${wuList(WARM)}</details>
  <h2 style="margin-bottom:0">اليوم ${d} · الأسبوع ${w+1}</h2>
  <div class="mut" style="font-size:13px">${am?`كرّر الراوند لحد ما الـ${wk.min} دقيقة تخلص، واضغط الزر البرتقالي بآخر كل راوند.`:'7 راوندات بدون وقت. خلّصهم على راحتك، واضغط الزر بآخر كل راوند.'}</div>`;
- L.forEach(([m,r],i)=>{const x=M[m];h+=`<div class="ex">
+ L.forEach(([m,r],i)=>{const x=M[m];h+=`<div class="ex ${MK[m]?'has3d':''}">${MK[m]?mk3d(MK[m],x.v):''}
   <div class="info"><span class="idx">${i+1}</span>${wk.nw.includes(m)?' <span class="pill new">جديد</span>':''}
    <div class="nm">${x.n}</div><div class="ar">${x.ar}</div>
    <div class="reps" style="margin-top:6px">${repsTxt(r)}${r==='50%'&&LS.g('pushmax',0)?'<span class="mut" style="font-size:13px;font-family:IBM Plex Sans Arabic"> (50%)</span>':''}</div>
    ${r==='50%'&&!LS.g('pushmax',0)?`<div class="mut" style="font-size:12px">نص أقصى عدد بتقدر عليه. <a class="or" onclick="setPushMax()">حدّد رقمك</a></div>`:''}
    <div class="key">${x.key}</div></div>
-  <div class="vid">${yt(x.v)}</div></div>`});
+  ${MK[m]?'':`<div class="vid">${yt(x.v)}</div>`}</div>`});
  h+=`<details><summary>🧊 التبريد · 3-5 دقايق</summary>${wuList(COOL)}</details>`;
  return h;
 }
@@ -337,7 +349,7 @@ function renderMoves(){
  ORDER.forEach((k,i)=>{const x=M[k];h+=`<div class="card move">
   <div class="hd"><div><div class="n">${x.n.toUpperCase()}</div><div class="mut" style="font-size:13px">${x.ar}</div></div><div class="no">${String(i+1).padStart(2,'0')}</div></div>
   <span class="pill" style="margin:8px 0;display:inline-block">${x.when}</span>
-  <div class="vid big">${yt(x.v)}</div>
+  ${MK[k]?mk3d(MK[k],x.v):`<div class="vid big">${yt(x.v)}</div>`}
   <ol>${x.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
   <div class="key ex" style="display:block;background:none;padding:0 8px;margin:0;border-inline-start:3px solid var(--or);border-radius:0"><b class="or" style="font-size:12px">أهم نقطة</b><br>${x.key}</div>
   <div class="mist"><b style="font-size:12px">الغلط الشائع</b><br>${x.mis}</div></div>`});
@@ -401,7 +413,7 @@ function renderTips(){
 }
 
 /* ---------- ROUTER ---------- */
-function render(){
+function render(){setTimeout(wireMK,0);
  $('#wkPill').textContent='W'+(st.week+1)+' · '+W[st.week].min+' د';
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===st.tab));
  const a=$('#app');
